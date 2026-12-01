@@ -1,9 +1,10 @@
 RELEASE NOTES
 =============
 
-Version: 1.11.1
+Version: 1.12.0
 ---------------
  - close https://github.com/c-blake/cligen/issues/251
+ - minor code updates w/o user-visible change & minor doc deltas
 
 Version: 1.11.0
 ---------------
