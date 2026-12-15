@@ -16,10 +16,10 @@
 <link rel="icon" type="image/png" sizes="32x32" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAABmJLR0QA/wD/AP+gvaeTAAAACXBIWXMAAA3XAAAN1wFCKJt4AAAAB3RJTUUH4QQQEwksSS9ZWwAAAk1JREFUWMPtll2ITVEUx39nn/O7Y5qR8f05wtCUUr6ZIS++8pEnkZInPImneaCQ5METNdOkeFBKUhMPRIkHKfEuUZSUlGlKPN2TrgfncpvmnntnmlEyq1Z7t89/rf9a6+y99oZxGZf/XeIq61EdtgKXgdXA0xrYAvBjOIF1AI9zvjcC74BSpndrJPkBWDScTF8Aa4E3wDlgHbASaANmVqlcCnwHvgDvgVfAJ+AikAAvgfVZwLnSVZHZaOuKoQi3ZOMi4NkYkpe1p4J7A8BpYAD49hfIy/oqG0+hLomiKP2L5L+1ubn5115S+3OAn4EnwBlgMzCjyt6ZAnQCJ4A7wOs88iRJHvw50HoujuPBoCKwHWiosy8MdfZnAdcHk8dxXFJ3VQbQlCTJvRBCGdRbD4M6uc5glpY3eAihpN5S5w12diSEcCCEcKUO4ljdr15T76ur1FDDLIQQ3qv71EdDOe3Kxj3leRXyk+pxdWnFWod6Wt2bY3de3aSuUHcPBVimHs7mK9WrmeOF6lR1o9qnzskh2ar2qm1qizpfXaPeVGdlmGN5pb09qMxz1Xb1kLqgzn1RyH7JUXW52lr5e/Kqi9qpto7V1atuUzfnARrV7jEib1T76gG2qxdGmXyiekkt1GswPTtek0aBfJp6YySGBfWg2tPQ0FAYgf1stUfdmdcjarbYJEniKIq6gY/Aw+zWHAC+p2labGpqiorFYgGYCEzN7oQdQClN07O1/EfDyGgC0ALMBdYAi4FyK+4H3gLPsxfR1zRNi+NP7nH5J+QntnXe5B5mpfQAAAAASUVORK5CYII=">
 
 <!-- CSS -->
-<link rel="stylesheet" type="text/css" href="../nimdoc.out.css?v=2.4.2">
+<link rel="stylesheet" type="text/css" href="../nimdoc.out.css?v=2.4.4">
 
 <!-- JS -->
-<script type="text/javascript" src="../dochack.js?v=2.4.2"></script>
+<script type="text/javascript" src="../dochack.js?v=2.4.4"></script>
 </head>
 <body>
   <div class="document" id="documentId">
@@ -67,6 +67,11 @@
       <li><a class="reference" href="#Ce" title="Ce = CatchableError">Ce</a></li>
 <li><a class="reference" href="#CPUSet" title="CPUSet {.importc: &quot;cpu_set_t&quot;, header: &quot;&lt;sched.h&gt;&quot;, final, pure.} = object
   nil">CPUSet</a></li>
+<li><a class="reference" href="#FsInfo" title="FsInfo = object
+  bSize*: uint64             ## Allocation Block size in bytes; fr||bSize
+  bTotal*, bFree*, bAvail*: uint64 ## Total, free, free-to-non-root; in bSizes
+  files*, fFree*: uint64     ## Inodes total &amp; free; 0 if N/A (Windows)">FsInfo</a></li>
+<li><a class="reference" href="#Mount" title="Mount = tuple[devNm, mntPt, fsType: string]">Mount</a></li>
 
     </ul>
   </details>
@@ -149,6 +154,10 @@
 </ul>
 <ul class="simple nested-toc-section">getcpu
   <li><a class="reference" href="#getcpu" title="getcpu(): cint">getcpu(): cint</a></li>
+
+</ul>
+<ul class="simple nested-toc-section">getFsInfo
+  <li><a class="reference" href="#getFsInfo%2Cstring" title="getFsInfo(path: string): FsInfo">getFsInfo(path: string): FsInfo</a></li>
 
 </ul>
 <ul class="simple nested-toc-section">lgBold
@@ -329,6 +338,10 @@
   <li><a class="reference" href="#getLenPfx.i%2CFile" title="getLenPfx[T: SomeNumber](f: File): string">getLenPfx[T: SomeNumber](f: File): string</a></li>
 
 </ul>
+<ul class="simple nested-toc-section">mounted
+  <li><a class="reference" href="#mounted.i" title="mounted(): Mount">mounted(): Mount</a></li>
+
+</ul>
 
     </ul>
   </details>
@@ -383,6 +396,25 @@
 <div id="CPUSet">
   <dt><pre><a href="#CPUSet"><span class="Identifier">CPUSet</span></a> {.<span class="Identifier">importc</span><span class="Other">:</span> <span class="StringLit">&quot;cpu_set_t&quot;</span><span class="Other">,</span> <span class="Identifier">header</span><span class="Other">:</span> <span class="StringLit">&quot;&lt;sched.h&gt;&quot;</span><span class="Other">,</span> <span class="Identifier">final</span><span class="Other">,</span> <span class="Identifier">pure</span>.} <span class="Other">=</span> <span class="Keyword">object</span>
   <span class="Keyword">nil</span></pre></dt>
+  <dd>
+    
+    
+    
+  </dd>
+</div>
+<div id="FsInfo">
+  <dt><pre><a href="#FsInfo"><span class="Identifier">FsInfo</span></a> <span class="Other">=</span> <span class="Keyword">object</span>
+  <span class="Identifier">bSize</span><span class="Operator">*</span><span class="Other">:</span> <span class="Identifier">uint64</span>             <span class="Comment">## Allocation Block size in bytes; fr||bSize</span>
+  <span class="Identifier">bTotal</span><span class="Operator">*</span><span class="Other">,</span> <span class="Identifier">bFree</span><span class="Operator">*</span><span class="Other">,</span> <span class="Identifier">bAvail</span><span class="Operator">*</span><span class="Other">:</span> <span class="Identifier">uint64</span> <span class="Comment">## Total, free, free-to-non-root; in bSizes</span>
+  <span class="Identifier">files</span><span class="Operator">*</span><span class="Other">,</span> <span class="Identifier">fFree</span><span class="Operator">*</span><span class="Other">:</span> <span class="Identifier">uint64</span>     <span class="Comment">## Inodes total &amp; free; 0 if N/A (Windows)</span></pre></dt>
+  <dd>
+    
+    Portable subset of POSIX <tt class="docutils literal"><span class="pre"><span class="Identifier">statvfs</span></span></tt>
+    
+  </dd>
+</div>
+<div id="Mount">
+  <dt><pre><a href="#Mount"><span class="Identifier">Mount</span></a> <span class="Other">=</span> <span class="Keyword">tuple</span><span class="Other">[</span><span class="Identifier">devNm</span><span class="Other">,</span> <span class="Identifier">mntPt</span><span class="Other">,</span> <span class="Identifier">fsType</span><span class="Other">:</span> <span class="Identifier">string</span><span class="Other">]</span></pre></dt>
   <dd>
     
     
@@ -615,6 +647,17 @@
   <dd>
     
     
+    
+  </dd>
+</div>
+
+</div>
+<div id="getFsInfo-procs-all">
+  <div id="getFsInfo,string">
+  <dt><pre><span class="Keyword">proc</span> <a href="#getFsInfo%2Cstring"><span class="Identifier">getFsInfo</span></a><span class="Other">(</span><span class="Identifier">path</span><span class="Other">:</span> <span class="Identifier">string</span><span class="Other">)</span><span class="Other">:</span> <a href="#FsInfo"><span class="Identifier">FsInfo</span></a> {.<span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Identifier">OSError</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
+  <dd>
+    
+    Like stdlib <tt class="docutils literal"><span class="pre"><span class="Identifier">getFileInfo</span></span></tt>, but for the filesystem holding <tt class="docutils literal"><span class="pre"><span class="Identifier">path</span></span></tt>.  Like <tt class="docutils literal"><span class="pre"><span class="Identifier">statvfs</span></span></tt>, <tt class="docutils literal"><span class="pre"><span class="Identifier">path</span></span></tt> can be anything in the tree, not only a mount point.
     
   </dd>
 </div>
@@ -1156,6 +1199,18 @@
 </div>
 
 </div>
+<div id="mounted-iterators-all">
+  <div id="mounted.i">
+  <dt><pre><span class="Keyword">iterator</span> <a href="#mounted.i"><span class="Identifier">mounted</span></a><span class="Other">(</span><span class="Other">)</span><span class="Other">:</span> <a href="#Mount"><span class="Identifier">Mount</span></a> {.<span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Identifier">IOError</span><span class="Other">]</span><span class="Other">,</span>
+                            <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Identifier">ReadIOEffect</span><span class="Other">,</span> <span class="Identifier">ReadEnvEffect</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
+  <dd>
+    
+    <tt class="docutils literal"><span class="pre"><span class="Keyword">for</span> <span class="Punctuation">(</span><span class="Identifier">dev</span><span class="Punctuation">,</span> <span class="Identifier">mPt</span><span class="Punctuation">,</span> <span class="Identifier">fsT</span><span class="Punctuation">)</span> <span class="Keyword">in</span> <span class="Identifier">mounted</span><span class="Punctuation">(</span><span class="Punctuation">)</span><span class="Punctuation">:</span> <span class="Identifier">echo</span> <span class="Identifier">dev</span><span class="Punctuation">,</span><span class="StringLit">&quot; -&gt; &quot;</span><span class="Punctuation">,</span><span class="Identifier">mPt</span><span class="Punctuation">,</span><span class="StringLit">&quot; (&quot;</span><span class="Punctuation">,</span><span class="Identifier">fsT</span><span class="Punctuation">,</span><span class="StringLit">&quot;)&quot;</span></span></tt>
+    
+  </dd>
+</div>
+
+</div>
 
   </dl>
 </div>
@@ -1206,7 +1261,7 @@
       <div class="twelve-columns footer">
         <span class="nim-sprite"></span>
         <br>
-        <small style="color: var(--hint);">Made with Nim. Generated: 2026-12-01 23:32:59 UTC</small>
+        <small style="color: var(--hint);">Made with Nim. Generated: 2026-12-15 13:14:37 UTC</small>
       </div>
     </div>
   </div>
