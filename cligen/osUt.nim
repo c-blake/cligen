@@ -594,6 +594,188 @@ proc setFileSize*(fh: FileHandle; currSize, newSize: int64): OSErrorCode =
     else:                               # newSize < currSize: SHRINK FILE
       result = if ftruncate(fh, nSz) == -1: osLastError() else: 0.OSErrorCode
 
+type Mount* = tuple[devNm, mntPt, fsType: string]
+
+proc unescapeCoct(s: string): string = # May be useful as an import {.all.}
+  const D = {'0'..'7'}; const O = ord('0') # Octal digits; Octal origin
+  var i = 0; while i < s.len:
+    if s[i]=='\\' and i+3<s.len and s[i+1] in D and s[i+2] in D and s[i+3] in D:
+      result.add char((s[i+1].ord - O)*64 + (s[i+2].ord - O)*8 + s[i+3].ord - O)
+      i += 4
+    else: result.add s[i]; i += 1
+
+when defined linux:
+  iterator mounted*(): Mount =
+    ## `for (dev, mPt, fsT) in mounted(): echo dev," -> ",mPt," (",fsT,")"`
+    for line in getEnv("MTAB", "/proc/self/mounts").lines:
+      if (let f = line.splitWhitespace; f.len >= 3):
+        yield (f[0].unescapeCoct, f[1].unescapeCoct, f[2].unescapeCoct)
+elif defined(freebsd) or defined(openbsd) or defined(netbsd) or defined(macosx):
+  {.emit: """#include <sys/types.h>
+    #include <sys/param.h>
+    #if defined(__NetBSD__)
+    # include <sys/statvfs.h>
+    static struct statvfs *mntbuf;
+    #else
+    # include <sys/mount.h>
+    static struct statfs *mntbuf;
+    #endif
+    static int nim_nMnt(void) { return getmntinfo(&mntbuf, MNT_NOWAIT); }
+    static const char *nim_mntF(int i, int field) {
+      switch (field) {
+        case  0: return mntbuf[i].f_mntfromname;
+        case  1: return mntbuf[i].f_mntonname;
+        default: return mntbuf[i].f_fstypename; } } """.}
+  proc nMnt(): cint {.importc: "nim_nMnt".}
+  proc mntF(i, field: cint): cstring {.importc: "nim_mntF".}
+  iterator mounted*(): Mount =
+    ## `for (dev, mPt, fsT) in mounted(): echo dev," -> ",mPt," (",fsT,")"`
+    for i in 0 ..< nMnt(): yield ($mntF(i, 0), $mntF(i, 1), $mntF(i, 2))
+elif defined windows:
+  {.emit: """#define WIN32_LEAN_AND_MEAN
+    #include <windows.h>
+    #include <wchar.h>
+    #include <stdlib.h>
+    static HANDLE vh = INVALID_HANDLE_VALUE;
+    static int    began = 0, fallback = 0, phase2 = 0;
+    static DWORD  seen = 0;     // Bit i set <=> drive letter 'A'+i yielded
+    static WCHAR  vol[MAX_PATH], fs[64], *paths=NULL, *pathp=NULL,
+                  drvs[26*4+1] = {L'\0'}, *drvp=NULL; // 26*"X:\<NUL>"+final NUL
+
+    void nimWinVlmReset(void) {
+      if (vh != INVALID_HANDLE_VALUE) FindVolumeClose(vh);
+      vh = INVALID_HANDLE_VALUE;
+      free(paths); paths = pathp = NULL;
+      memset(&drvs[0], 0, sizeof drvs); drvp = NULL;
+      began = fallback = phase2 = 0; seen = 0; }
+
+    // Phase 2: letters FindFirstVolumeW never lists (mapped network drives,
+    // subst, some virtual disks).  Loads vol/fs/paths just like nim_win_load.
+    static int nim_win_drive(void) {
+      if (!drvp) {
+        DWORD n = GetLogicalDriveStringsW(26*4, drvs);
+        if (!n || n > 26*4) return 0; // error 26*4 too small
+        drvp = drvs; }
+      while (*drvp) {
+        const WCHAR *d = drvp; DWORD oldMode;
+        WCHAR c = d[0] | 0x20;
+        drvp += wcslen(drvp) + 1;
+        if (c < L'a' || c > L'z' || ((seen >> (c - L'a')) & 1)) continue;
+        if (!(paths = pathp = malloc(8 * sizeof(WCHAR)))) return 0;
+        wcscpy(vol, d); wcscpy(paths, d); paths[wcslen(d) + 1] = 0;
+        SetThreadErrorMode(SEM_FAILCRITICALERRORS, &oldMode);
+        GetVolumeInformationW(d, NULL, 0, NULL, NULL, NULL, fs, 64);
+        SetThreadErrorMode(oldMode, NULL);
+        return 1; }
+      return 0; }
+
+    static int nim_win_load(void) {
+      free(paths); paths = pathp = NULL;
+      fallback = 0; fs[0] = L'\0';          // Raw string: one backslash only!
+      if (!phase2) {
+        if (!began) {
+          began = 1;
+          if ((vh = FindFirstVolumeW(vol, MAX_PATH)) == INVALID_HANDLE_VALUE)
+            phase2 = 1;
+        } else if (!FindNextVolumeW(vh, vol, MAX_PATH)) {
+          FindVolumeClose(vh); vh = INVALID_HANDLE_VALUE; phase2 = 1; } }
+      if (phase2) return nim_win_drive();
+      DWORD oldMode, cap = 256, need;
+      SetThreadErrorMode(SEM_FAILCRITICALERRORS, &oldMode); // No media dialogs
+      GetVolumeInformationW(vol, NULL, 0, NULL, NULL, NULL, fs, 64);
+      SetThreadErrorMode(oldMode, NULL);
+      for (;;) {
+        WCHAR *p = malloc(cap*sizeof(WCHAR));
+        if (!p) break;
+        if (GetVolumePathNamesForVolumeNameW(vol, p, cap, &need)) {
+          paths = pathp = p; break; }
+        DWORD err = GetLastError();
+        free(p);
+        if (err != ERROR_MORE_DATA) break;
+        cap = need > cap ? need : 2*cap; }
+      if (!paths || !*paths) {
+        free(paths); paths = pathp = NULL;
+        fallback = 1; }
+      return 1; }
+
+    static int nimUt8(const WCHAR *s, char *out, int cap) {
+      return WideCharToMultiByte(CP_UTF8, 0, s, -1, out, cap, NULL, NULL)!=0; }
+
+    static void nimSeen(const WCHAR *mp) {  // Remember X:\ roots yielded so far
+      WCHAR c = mp[0] | 0x20;
+      if (c >= L'a' && c <= L'z' && mp[1] == L':' && mp[2] == L'\\' && !mp[3])
+        seen |= 1u << (c - L'a'); }
+
+    int nimWinVlmNext(char *dev, char *mnt, char *fst) {
+      for (;;) {
+        const WCHAR *mp;
+        if (pathp && *pathp) { mp = pathp; pathp += wcslen(pathp) + 1;
+        } else if (fallback) { mp = vol  ; fallback = 0;
+        } else {
+          if (!nim_win_load()) return 0;
+          continue; }
+        nimSeen(mp);
+        if (!nimUt8(vol,dev,4096)|| !nimUt8(mp,mnt,4096)|| !nimUt8(fs,fst,4096))
+          return 0;
+        return 1; } }""".}
+
+  proc winReset() {.importc: "nimWinVlmReset".}
+  proc winNext(dev, mnt, fs: ptr char): cint {.importc: "nimWinVlmNext".}
+  iterator mounted*(): Mount =
+    ## `for (dev, mPt, fsT) in mounted(): echo dev," -> ",mPt," (",fsT,")"`
+    proc nstr(p: pointer): string = $cast[cstring](p) # addr to nim string
+    var d, m, f: array[4096, char]
+    winReset(); while winNext(d[0].addr, m[0].addr, f[0].addr) > 0:
+      yield (d[0].addr.nstr, m[0].addr.nstr, f[0].addr.nstr)
+else: {.error: "Unsupported operating system".}
+
+type FsInfo* = object               ## Portable subset of POSIX `statvfs`
+  bSize*: uint64                    ## Allocation Block size in bytes; fr||bSize
+  bTotal*, bFree*, bAvail*: uint64  ## Total, free, free-to-non-root; in bSizes
+  files*, fFree*: uint64            ## Inodes total & free; 0 if N/A (Windows)
+
+when defined windows:
+  {.emit: """#include <windows.h>   // 0 if OK else Win32 errCode.
+    #include <stdlib.h>             // Fills o[] w/ bsize,total,free,avail.
+    #define NIM_WMAX 32768          // Longest possible NT path, in WCHARs
+    static int nimFsInfo(char *path, ULONGLONG *o) {
+      WCHAR *w = NULL, *root = NULL; const WCHAR *r;
+      ULARGE_INTEGER avail, total, tfree;
+      DWORD spc, bps, nfree, ncl, oldMode;
+      int err = 0, n = MultiByteToWideChar(CP_UTF8, 0, path, -1, NULL, 0);
+      if (n < 2) return n ? ERROR_PATH_NOT_FOUND : (int)GetLastError();
+      w    = malloc((n + 1) * sizeof(WCHAR));    // +1: room to append a slash
+      root = malloc(NIM_WMAX * sizeof(WCHAR));
+      if (!w || !root) { err = ERROR_NOT_ENOUGH_MEMORY; goto done; }
+      MultiByteToWideChar(CP_UTF8, 0, path, -1, w, n);
+      if (w[n-2] != L'\\' && w[n-2] != L'/') { w[n-1] = L'\\'; w[n] = 0; }
+      SetThreadErrorMode(SEM_FAILCRITICALERRORS, &oldMode); // No media dialogs
+      r = GetVolumePathNameW(w, root, NIM_WMAX) ? root : w; // Any path -> mount
+      if (!GetDiskFreeSpaceExW(r,&avail,&total,&tfree)) err=(int)GetLastError();
+      else { // Falls back to count in bytes
+        o[0] = GetDiskFreeSpaceW(r,&spc,&bps,&nfree,&ncl)?(ULONGLONG)spc*bps:1;
+        o[1] = total.QuadPart / o[0];
+        o[2] = tfree.QuadPart / o[0];
+        o[3] = avail.QuadPart / o[0]; }
+      SetThreadErrorMode(oldMode, NULL);
+    done: free(w); free(root); return err; }""".}
+  proc nimFsInfo(path: cstring; o: ptr uint64): cint {.importc.}
+
+proc getFsInfo*(path: string): FsInfo =
+  ## Like stdlib `getFileInfo`, but for the filesystem holding `path`.  Like
+  ## `statvfs`, `path` can be anything in the tree, not only a mount point.
+  when defined windows:
+    var o: array[4, uint64]
+    let e = nimFsInfo(path.cstring, o[0].addr)
+    if e != 0: raiseOSError(e.OSErrorCode, path)
+    FsInfo(bSize: o[0], bTotal: o[1], bFree: o[2], bAvail: o[3])
+  else:
+    var s: Statvfs
+    if statvfs(path.cstring, s) != 0: raiseOSError(osLastError(), path)
+    FsInfo(bSize: (if s.f_frsize != 0: s.f_frsize else: s.f_bsize).uint64,
+      bTotal:s.f_blocks.uint64, bFree:s.f_bfree.uint64,bAvail:s.f_bavail.uint64,
+      files: s.f_files.uint64 , fFree:s.f_ffree.uint64)
+
 when isMainModule:
   proc testSetFileSize =
     let path = "testFile.txt"

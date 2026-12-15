@@ -1,6 +1,13 @@
 RELEASE NOTES
 =============
 
+Version: 1.13.0
+---------------
+  Add 2 APIs to `cligen/osUt` (to make `bu/dfr.nim` more portable):
+    - `type Mount` & `iterator mounted` to loop over live FSes
+    - `type FsInfo` & `proc getFsInfo` to query used&free space { These
+      are like `type Statvfs` & `proc statvfs` }
+
 Version: 1.12.0
 ---------------
  - close https://github.com/c-blake/cligen/issues/251
