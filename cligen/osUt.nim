@@ -620,14 +620,14 @@ elif defined(freebsd) or defined(openbsd) or defined(netbsd) or defined(macosx):
     # include <sys/mount.h>
     static struct statfs *mntbuf;
     #endif
-    static int nim_nMnt(void) { return getmntinfo(&mntbuf, MNT_NOWAIT); }
-    static const char *nim_mntF(int i, int field) {
+    int nim_nMounts(void) { return getmntinfo(&mntbuf, MNT_NOWAIT); }
+    const char *nim_mntField(int i, int field) {
       switch (field) {
         case  0: return mntbuf[i].f_mntfromname;
         case  1: return mntbuf[i].f_mntonname;
         default: return mntbuf[i].f_fstypename; } } """.}
-  proc nMnt(): cint {.importc: "nim_nMnt".}
-  proc mntF(i, field: cint): cstring {.importc: "nim_mntF".}
+  proc nMnt(): cint {.importc: "nim_nMounts".}
+  proc mntF(i, field: cint): cstring {.importc: "nim_mntField".}
   iterator mounted*(): Mount =
     ## `for (dev, mPt, fsT) in mounted(): echo dev," -> ",mPt," (",fsT,")"`
     for i in 0 ..< nMnt(): yield ($mntF(i, 0), $mntF(i, 1), $mntF(i, 2))

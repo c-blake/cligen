@@ -1,6 +1,10 @@
 RELEASE NOTES
 =============
 
+Version: 1.13.1
+---------------
+  Minor bug fix on BSDs/OSX compiling things which use cligen/osUt
+
 Version: 1.13.0
 ---------------
   Add 2 APIs to `cligen/osUt` (to make `bu/dfr.nim` more portable):
