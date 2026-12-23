@@ -1,6 +1,10 @@
 RELEASE NOTES
 =============
 
+Version: 1.13.2
+---------------
+  Add a post-fork `chdir` option to `posixUt.system`.
+
 Version: 1.13.1
 ---------------
   Minor bug fix on BSDs/OSX compiling things which use cligen/osUt

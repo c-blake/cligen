@@ -597,13 +597,17 @@ when defined(testDropPriv):
     stderr.write "cannot exec `id`\n"
   quit(1)
 
-proc system*(csa: cstringArray; wait=true): cint =
-  ## Like system(3) but does fork & exec of an already set up ``cstringArray``.
-  ## If wait==true, returns status for WEXITSTATUS(); else returns kid pid.
+proc system*(csa: cstringArray; wait=true; dir=""): cint =
+  ## Like system(3) but does fork & exec of an already set up `cstringArray`.
+  ## If `wait==true`, returns status for `WEXITSTATUS`; else returns kid pid.
+  ## If `dir.len > 0`, chdir there post-fork.
   var status: cint
   case (let pid = fork(); pid):
   of -1: return cint(-1)                          # fork fails
-  of 0: discard execvp(csa[0], csa); quit(1)      # kid exec err
+  of 0:
+    if dir.len > 0 and chdir(dir.cstring) == -1:
+      stderr.write "chdir '" & dir & "'\n"; quit 1
+    discard execvp(csa[0], csa); quit(1)      # kid exec err
   else:
     if wait:
       discard wait4(pid, status.addr, 0, nil)     # errs impossible in context
