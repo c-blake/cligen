@@ -361,7 +361,7 @@
 
 </ul>
 <ul class="simple nested-toc-section">system
-  <li><a class="reference" href="#system%2CcstringArray" title="system(csa: cstringArray; wait = true): cint">system(csa: cstringArray; wait = true): cint</a></li>
+  <li><a class="reference" href="#system%2CcstringArray%2Cstring" title="system(csa: cstringArray; wait = true; dir = &quot;&quot;): cint">system(csa: cstringArray; wait = true; dir = &quot;&quot;): cint</a></li>
 
 </ul>
 <ul class="simple nested-toc-section">toGidSet
@@ -1353,12 +1353,12 @@
 
 </div>
 <div id="system-procs-all">
-  <div id="system,cstringArray">
-  <dt><pre><span class="Keyword">proc</span> <a href="#system%2CcstringArray"><span class="Identifier">system</span></a><span class="Other">(</span><span class="Identifier">csa</span><span class="Other">:</span> <span class="Identifier">cstringArray</span><span class="Other">;</span> <span class="Identifier">wait</span> <span class="Other">=</span> <span class="Identifier">true</span><span class="Other">)</span><span class="Other">:</span> <span class="Identifier">cint</span> {.<span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span>
-    <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
+  <div id="system,cstringArray,string">
+  <dt><pre><span class="Keyword">proc</span> <a href="#system%2CcstringArray%2Cstring"><span class="Identifier">system</span></a><span class="Other">(</span><span class="Identifier">csa</span><span class="Other">:</span> <span class="Identifier">cstringArray</span><span class="Other">;</span> <span class="Identifier">wait</span> <span class="Other">=</span> <span class="Identifier">true</span><span class="Other">;</span> <span class="Identifier">dir</span> <span class="Other">=</span> <span class="StringLit">&quot;&quot;</span><span class="Other">)</span><span class="Other">:</span> <span class="Identifier">cint</span> {.<span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Identifier">IOError</span><span class="Other">]</span><span class="Other">,</span>
+    <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Identifier">WriteIOEffect</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
   <dd>
     
-    Like system(3) but does fork &amp; exec of an already set up <tt class="docutils literal"><span class="pre">cstringArray</span></tt>. If wait==true, returns status for WEXITSTATUS(); else returns kid pid.
+    Like system(3) but does fork &amp; exec of an already set up <tt class="docutils literal"><span class="pre"><span class="Identifier">cstringArray</span></span></tt>. If <tt class="docutils literal"><span class="pre"><span class="Identifier">wait</span><span class="Operator">==</span><span class="Identifier">true</span></span></tt>, returns status for <tt class="docutils literal"><span class="pre"><span class="Identifier">WEXITSTATUS</span></span></tt>; else returns kid pid. If <tt class="docutils literal"><span class="pre"><span class="Identifier">dir</span><span class="Operator">.</span><span class="Identifier">len</span> <span class="Operator">&gt;</span> <span class="DecNumber">0</span></span></tt>, chdir there post-fork.
     
   </dd>
 </div>
@@ -1547,7 +1547,7 @@
       <div class="twelve-columns footer">
         <span class="nim-sprite"></span>
         <br>
-        <small style="color: var(--hint);">Made with Nim. Generated: 2026-12-15 14:07:52 UTC</small>
+        <small style="color: var(--hint);">Made with Nim. Generated: 2026-12-23 09:26:51 UTC</small>
       </div>
     </div>
   </div>
