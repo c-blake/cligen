@@ -1,5 +1,5 @@
 # Package
-version     = "1.13.1"
+version     = "1.13.2"
 author      = "Charles Blake"
 description = "Infer & generate command-line interface/option/argument parser"
 license     = "MIT/ISC"
