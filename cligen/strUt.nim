@@ -29,7 +29,7 @@ proc r8(p: pointer): uint64 {.inline.} = copyMem(addr result, p, 8)
 when defined(gcc) or defined(llvm_gcc) or defined(clang):
   #Machinery for accessing xpro=(hi^lo)(128 bit product) on gcc/clang backends.
   {.emit: "typedef unsigned __int128 NU128;".}
-  type uint128 {.importc: "NU128".} = tuple[h, l: uint64]
+  type uint128 {.importc: "unsigned __int128".} = object
   func tm(x,y:uint64):uint128={.emit:"`result`=((NU128)(`x`))*((NU128)(`y`));".}
   func lo(x:uint128): uint64 = {.emit:"`result` = (NU64)(NU128)(`x`);".}
   func hi(x:uint128): uint64 = {.emit:"`result` = (NU64)((NU128)(`x`) >> 64);".}
